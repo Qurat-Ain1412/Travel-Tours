@@ -1,79 +1,79 @@
 const userSchema = require("../models/userSchema.js");
 const jwt = require("jsonwebtoken");
-const {hashPassword, comparePassword} = require("../utils/hash.js");
+const { hashPassword, comparePassword } = require("../utils/hash.js");
 
 const createUser = async (payload) => {
-       
-        const {firstName, lastName, userName, password} = payload;
-            
-        if (!firstName || !lastName || !userName || !password) {
-            throw new Error("User creation failed. All fields are requierd")
-        }
+  const { first_name, last_name, username, password } = payload;
 
-        const existingUser = await userSchema.findOne({userName});
-       
-        if(existingUser){
-             throw new Error("User Already exists")
-        }
- 
-        const hashedPassword =await hashPassword(password);
-        console.log("password hashed!");
+  if (!first_name || !last_name || !username || !password) {
+    throw new Error("User creation failed. All fields are requierd");
+  }
 
-        const newUser = new userSchema({
-            firstName, 
-            lastName, 
-            userName, 
-            password: hashedPassword, 
-        });
-      return  await newUser.save();
+  const existingUser = await userSchema.findOne({ username });
 
-    
-}
+  if (existingUser) {
+    throw new Error("User Already exists");
+  }
+
+  const hashedPassword = await hashPassword(password);
+  console.log("password hashed!");
+
+  const newUser = new userSchema({
+    first_name,
+    last_name,
+    username,
+    password: hashedPassword,
+  });
+  return await newUser.save();
+};
 
 const loginUser = async (payload) => {
+  const { username, password } = payload;
 
-    const { userName, password } = payload;
+  if (!username || !password) {
+    throw new Error("Fields are required!");
+  }
 
-    if(!userName || !password) {
-        throw new Error("Invalid credentials!");
-    }
+  const user = await userSchema.findOne({ username });
+  console.log("user check ", user);
+  if (!user) {
+    throw new Error("user not found");
+  }
+  const isMatched = await comparePassword(password, user.password);
+  if (isMatched) {
+    const token = jwt.sign(
+      {
+        id: user.id,
+        username: user.username,
+        userRole: user.role,
+      },
+      process.env.JWT_SECRET_KEY,
+      {
+        expiresIn: "1h",
+      }
+    );
 
-    const user = await userSchema.findOne({userName});
-    if(!user) {
-        return null;
-    }
-    const isMatched = await comparePassword(password, user.password);
-    if(isMatched) 
-    {
-        const token = jwt.sign({
-            id: user.id,
-            userName: user.userName
-        }, 
-        "mySecretToken",
-        {
-            expiresIn: "1h"
-        })
-
-        return {token, user};
-    }else{
-        return null;
-    }
-
-}
+    return { token, user };
+  } else {
+    return null;
+  }
+};
 
 const updateUser = async (userId, newData) => {
-    const updatedUser = await userSchema.findByIdAndUpdate(userId, newData, {
-        new: true, 
-        runValidators: true
-    });
+  const updatedUser = await userSchema.findByIdAndUpdate(userId, newData, {
+    new: true,
+    runValidators: true,
+  });
 
-    if(!updatedUser) {
-        console.log("Update failed!");
-        throw new Error("User not found! Error occurred in UserService (updateUser)");
-    }
+  if (!updatedUser) {
+    console.log("Update failed!");
+    throw new Error(
+      "User not found! Error occurred in UserService (updateUser)"
+    );
+  }
 
-    console.log("Updated User:", updatedUser); 
-    return updatedUser;
-}
+  console.log("Updated User:", updatedUser);
+  return updatedUser;
+};
 
-module.exports = {createUser, loginUser, updateUser} ;
+module.exports = { createUser, loginUser, updateUser };

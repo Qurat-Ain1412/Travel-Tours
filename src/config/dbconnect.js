@@ -12,7 +12,7 @@ const connectDb = async () => {
         await mongoose.connect(mongo_Uri);
         console.log("MongoDb Connected Successfully!");
     } catch (error) {
-        console.log("MongoDb Connection Failed!");
+        console.log("MongoDb Connection Failed!", error);
     }
 };
 
